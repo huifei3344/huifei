@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>陈墨的小窝 · 今天也要好好生活呀</title>
+  <meta name="description" content="一个文艺可爱的小窝：手写便签、贴纸、照片墙，还有一只会唱歌的八音盒。" />
+  <meta name="author" content="陈墨" />
+  <meta name="theme-color" content="#fdf8f1" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="陈墨的小窝 · 今天也要好好生活呀" />
+  <meta property="og:description" content="小满未满，猫在打盹，热可可还温着。" />
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23fbe3e8'/%3E%3Ccircle cx='24' cy='27' r='4' fill='%235b4a3f'/%3E%3Ccircle cx='40' cy='27' r='4' fill='%235b4a3f'/%3E%3Cpath d='M26 37c2 3 10 3 12 0' fill='none' stroke='%235b4a3f' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <noscript>
+    <style>[data-reveal]{opacity:1!important;transform:none!important}</style>
+  </noscript>
+</head>
+<body>
+
+  <!-- ===== 顶部小条 ===== -->
+  <header class="topbar" id="topbar">
+    <div class="wrap topbar__inner">
+      <a class="logo" href="#home">
+        <img class="logo__img" src="assets/cat.webp" alt="" />
+        <span class="logo__txt">陈墨的小窝</span>
+      </a>
+
+      <nav class="menu" id="menu" aria-label="栏目导航">
+        <a href="#notes">碎碎念</a>
+        <a href="#music">放首歌</a>
+        <a href="#photos">照片墙</a>
+        <a href="#wall">小纸条</a>
+      </nav>
+
+      <button class="burger" id="burger" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===== 首屏 ===== -->
+    <section class="hero" id="home">
+      <div class="hero__bg" aria-hidden="true">
+        <span class="blob blob--pink"></span>
+        <span class="blob blob--mint"></span>
+        <span class="blob blob--peach"></span>
+      </div>
+
+      <div class="wrap hero__inner">
+        <div class="hero__copy">
+          <p class="hello" data-reveal>🐾 欢迎来我的小窝坐坐</p>
+
+          <h1 class="hero__title" data-reveal>
+            今天也要<br />
+            <em>好好生活</em>呀
+          </h1>
+
+          <p class="hero__lede" data-reveal>
+            小满未满，猫在打盹，<br />
+            热可可还温着。
+          </p>
+
+          <div class="hero__btns" data-reveal>
+            <button class="btn btn--pink" id="playHero" type="button">
+              <span class="btn__ico">🎵</span> 放首歌听听
+            </button>
+            <a class="btn btn--line" href="#notes">随便逛逛</a>
+          </div>
+
+          <p class="hero__hint" data-reveal>耳朵和眼睛，都可以慢慢来。</p>
+        </div>
+
+        <div class="hero__paper" data-reveal>
+          <div class="postcard">
+            <div class="letter">
+              <span class="tape tape--pink"></span>
+              <p class="letter__date">2026 · 冬 · 晴</p>
+              <p class="letter__txt">
+                今天把窗帘洗了，<br />
+                阳光进来的时候，<br />
+                房间像被谁轻轻抱了一下。
+              </p>
+              <p class="letter__sign">—— 陈墨</p>
+            </div>
+
+            <img class="sticker s-cloud" src="assets/cloud.webp" alt="微笑的云朵插画" />
+            <img class="sticker s-moon" src="assets/moon.webp" alt="星星与月牙插画" />
+            <img class="sticker s-flower" src="assets/flower.webp" alt="小雏菊插画" />
+            <img class="sticker s-cat" src="assets/cat.webp" alt="戴粉色围巾的小猫插画" />
+          </div>
+        </div>
+      </div>
+
+      <a class="hero__scroll" href="#notes" aria-label="向下滚动">
+        <span></span>往下一点点
+      </a>
+    </section>
+
+    <!-- ===== 碎碎念 ===== -->
+    <section class="section" id="notes">
+      <div class="wrap">
+        <header class="head" data-reveal>
+          <p class="kicker">✦ 碎碎念</p>
+          <h2 class="head__title">一些没什么用的好心情</h2>
+          <p class="head__desc">写在便签上，贴在冰箱上，也算认真记录过。</p>
+        </header>
+
+        <div class="notes">
+          <article class="note note--pink" data-reveal>
+            <span class="tape tape--cream"></span>
+            <time class="note__date">11 / 26</time>
+            <p class="note__txt">今天把窗帘洗了，阳光进来的时候，房间像被谁轻轻抱了一下。</p>
+            <span class="note__tail">🌤</span>
+          </article>
+
+          <article class="note note--mint" data-reveal>
+            <span class="tape tape--pink"></span>
+            <time class="note__date">11 / 30</time>
+            <p class="note__txt">路边的桂花开了，香得像有人在空气里撒了一把糖。</p>
+            <span class="note__tail">🌼</span>
+          </article>
+
+          <article class="note note--cream" data-reveal>
+            <span class="tape tape--mint"></span>
+            <time class="note__date">12 / 07</time>
+            <p class="note__txt">给猫织了一条围巾，它戴了两秒就跑掉，但我还是开心了一整天。</p>
+            <span class="note__tail">🐱</span>
+          </article>
+
+          <article class="note note--lilac" data-reveal>
+            <span class="tape tape--cream"></span>
+            <time class="note__date">12 / 14</time>
+            <p class="note__txt">第一次觉得一个人吃饭也不孤单——有热可可陪着，就够了。</p>
+            <span class="note__tail">☕</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 音乐盒 ===== -->
+    <section class="section section--peach" id="music">
+      <div class="wrap">
+        <header class="head" data-reveal>
+          <p class="kicker">♫ 放首歌</p>
+          <h2 class="head__title">小窝里的八音盒</h2>
+          <p class="head__desc">点一下播放键，它会现场给自己弹一首。不用联网，也不用下载音频。</p>
+        </header>
+
+        <div class="player" data-reveal>
+          <div class="player__left">
+            <div class="vinyl" id="vinyl">
+              <div class="vinyl__grooves"></div>
+              <div class="vinyl__label">
+                <img src="assets/moon.webp" alt="" />
+              </div>
+              <span class="vinyl__hole"></span>
+            </div>
+            <div class="player__notes" aria-hidden="true">
+              <i>♪</i><i>♫</i><i>♪</i>
+            </div>
+          </div>
+
+          <div class="player__right">
+            <p class="player__tag">八音盒 · 现场合成</p>
+            <h3 class="player__title">午后小曲</h3>
+            <p class="player__desc">钢琴太贵，猫又不会弹，于是让它自己响。二十四秒一循环，一直温柔下去。</p>
+
+            <div class="bars" id="bars" aria-hidden="true"></div>
+
+            <div class="progress" aria-hidden="true">
+              <span id="progressBar"></span>
+            </div>
+
+            <div class="player__ctrl">
+              <button class="play-btn" id="playBtn" type="button" aria-label="播放音乐" aria-pressed="false">
+                <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6c0 .6.7 1 1.2.7l10.4-6.8c.5-.3.5-1 0-1.3L9.2 4.5c-.5-.3-1.2.1-1.2.7Z" fill="currentColor"/></svg>
+                <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.6" fill="currentColor"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.6" fill="currentColor"/></svg>
+              </button>
+
+              <label class="volume">
+                <span aria-hidden="true">🔈</span>
+                <input type="range" id="volume" min="0" max="100" value="62" aria-label="音量" />
+              </label>
+
+              <span class="player__time" id="playerTime">00:00 / 00:20</span>
+            </div>
+
+            <p class="player__note">想换成自己的歌？把 mp3 放进 <code>assets/</code>，在 <code>js/main.js</code> 开头把 <code>AUDIO_SRC</code> 改成文件名就行。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 照片墙 ===== -->
+    <section class="section" id="photos">
+      <div class="wrap">
+        <header class="head" data-reveal>
+          <p class="kicker">✿ 照片墙</p>
+          <h2 class="head__title">存下来的三个小瞬间</h2>
+          <p class="head__desc">不会拍照也没关系，会记住就行。</p>
+        </header>
+
+        <div class="photos">
+          <figure class="polaroid polaroid--a" data-reveal>
+            <div class="polaroid__img polaroid__img--sky">
+              <img src="assets/cloud.webp" alt="一朵微笑的白云插画" />
+            </div>
+            <figcaption>今天的天<br />蓝得像被洗过</figcaption>
+          </figure>
+
+          <figure class="polaroid polaroid--b" data-reveal>
+            <div class="polaroid__img polaroid__img--grass">
+              <img src="assets/flower.webp" alt="一小束小雏菊插画" />
+            </div>
+            <figcaption>花店门口<br />顺路的小惊喜</figcaption>
+          </figure>
+
+          <figure class="polaroid polaroid--c" data-reveal>
+            <div class="polaroid__img polaroid__img--warm">
+              <img src="assets/cocoa.webp" alt="一杯冒着心形热气热可可插画" />
+            </div>
+            <figcaption>冬天的第一杯<br />热可可</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 小纸条 ===== -->
+    <section class="section section--mint" id="wall">
+      <div class="wrap wall">
+        <div class="wall__intro" data-reveal>
+          <p class="kicker">✎ 小纸条</p>
+          <h2 class="head__title">给我留一张纸条吧</h2>
+          <p class="head__desc">不用很长，一句「路过」也很好。写完会贴在右边的墙上，只存在你自己的浏览器里。</p>
+
+          <form class="noteform" id="noteForm" novalidate>
+            <label class="field">
+              <span>你的名字</span>
+              <input id="noteName" type="text" maxlength="12" placeholder="可以不填，那就叫「匿名」" />
+            </label>
+            <label class="field">
+              <span>想说的话</span>
+              <textarea id="noteText" rows="3" maxlength="80" placeholder="八十字以内，慢慢写"></textarea>
+            </label>
+            <button class="btn btn--mint" type="submit">贴到墙上 ↗</button>
+          </form>
+        </div>
+
+        <div class="board" id="board" data-reveal>
+          <p class="board__hint" id="boardHint" hidden>还没有纸条，你来当第一个吧 ✨</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== 页脚 ===== -->
+  <footer class="foot">
+    <div class="wrap foot__inner">
+      <p>© <span id="year">2026</span> 陈墨的小窝 · 用 HTML / CSS / JS 手写</p>
+      <p class="foot__paw">🐾 慢慢来，比较快</p>
+    </div>
+  </footer>
+
+  <!-- 常驻播放按钮 -->
+  <button class="miniplay" id="miniPlay" type="button" aria-label="播放或暂停背景音乐">
+    <span class="miniplay__ring"></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.4V6.6l9-1.9v11.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.6" cy="18.4" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="15.6" cy="15.9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+  </button>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
