@@ -74,7 +74,7 @@
 
   /* ---------- 4. 播放器引擎（只放 assets 里的 mp3，单曲循环） ---------- */
   /* 换歌只要把 mp3 拖进 assets/，再把下面引号里的文件名改掉。 */
-  const AUDIO_SRC = 'assets/追光者.mp3';
+  const AUDIO_SRC = 'assets/追光者.m4a';
 
   const music = {
     audio: null,
