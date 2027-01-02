@@ -234,11 +234,168 @@
   const doneToggle = $('#todoDoneToggle');
   const doneLabel = $('#todoDoneLabel');
   const chipsEl = $('#todoChips');
+  const streakEl = $('#todoStreak');
+  const streakNum = $('#todoStreakNum');
+  const histToggle = $('#todoHistToggle');
+  const histEl = $('#todoHist');
 
   const RING_LEN = 2 * Math.PI * 20;
+  const LOG_KEY = 'hr-todo-log';
+  const ARCHIVE_MAX = 400;
+
   let todos = loadTodos();
+  let log = loadLog();
   let showDone = false;
   let lastDone = -1;
+
+  /* 日期的钥匙：2027-01-02 */
+  function dayKey(ts) {
+    const d = ts ? new Date(ts) : new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function dayLabel(key) {
+    if (key === dayKey()) return '今天';
+    const yd = new Date();
+    yd.setDate(yd.getDate() - 1);
+    if (key === dayKey(yd.getTime())) return '昨天';
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+    if (!m) return key;
+    return Number(m[2]) + '月' + Number(m[3]) + '日';
+  }
+
+  function loadLog() {
+    try {
+      const raw = localStorage.getItem(LOG_KEY);
+      const data = raw ? JSON.parse(raw) : null;
+      if (!data || typeof data !== 'object') return { days: {}, archive: [] };
+      return {
+        days: data.days && typeof data.days === 'object' ? data.days : {},
+        archive: Array.isArray(data.archive) ? data.archive : []
+      };
+    } catch (e) {
+      return { days: {}, archive: [] };
+    }
+  }
+
+  function saveLog() {
+    try {
+      localStorage.setItem(LOG_KEY, JSON.stringify(log));
+    } catch (e) { /* 隐私模式忽略 */ }
+  }
+
+  function archiveAdd(text) {
+    log.archive.push({ t: text, day: dayKey(), at: Date.now() });
+    if (log.archive.length > ARCHIVE_MAX) log.archive = log.archive.slice(-ARCHIVE_MAX);
+  }
+
+  function archiveRemove(text) {
+    const key = dayKey();
+    for (let i = log.archive.length - 1; i >= 0; i -= 1) {
+      const it = log.archive[i];
+      if (it && it.t === text && it.day === key) {
+        log.archive.splice(i, 1);
+        return;
+      }
+    }
+  }
+
+  /* 老数据里已经勾掉的条目没有归档记录，这里补上，免得「全部清空」却只列了几件 */
+  function ensureArchive(list) {
+    const key = dayKey();
+    let changed = false;
+    list.forEach((item) => {
+      const has = log.archive.some((it) => it && it.t === item.t && it.day === key);
+      if (!has) {
+        log.archive.push({ t: item.t, day: key, at: item.at || Date.now() });
+        changed = true;
+      }
+    });
+    if (changed) {
+      if (log.archive.length > ARCHIVE_MAX) log.archive = log.archive.slice(-ARCHIVE_MAX);
+      saveLog();
+    }
+  }
+
+  /* 今天这一天清空了就算「完成」，连着数下去就是连续天数 */
+  function syncToday(total, done) {
+    const key = dayKey();
+    if (!total) {
+      if (log.days[key]) {
+        delete log.days[key];
+        saveLog();
+      }
+      return;
+    }
+    log.days[key] = { total, done, full: done >= total };
+    saveLog();
+  }
+
+  function streakDays() {
+    let count = 0;
+    const today = log.days[dayKey()];
+    const cursor = new Date();
+    cursor.setHours(0, 0, 0, 0);
+    if (!(today && today.full)) cursor.setDate(cursor.getDate() - 1);
+    for (let guard = 0; guard < ARCHIVE_MAX; guard += 1) {
+      const rec = log.days[dayKey(cursor.getTime())];
+      if (!rec || !rec.full) break;
+      count += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return count;
+  }
+
+  function paintStreak() {
+    if (!streakNum) return;
+    const n = streakDays();
+    streakNum.textContent = String(n);
+    if (streakEl) streakEl.classList.toggle('is-hot', n >= 2);
+  }
+
+  function renderHistory() {
+    if (!histEl) return;
+    const groups = {};
+    log.archive.forEach((it) => {
+      if (!it || !it.t) return;
+      const k = it.day || dayKey(it.at);
+      if (!groups[k]) groups[k] = [];
+      groups[k].push(it);
+    });
+
+    histEl.textContent = '';
+    const keys = Object.keys(groups).sort().reverse();
+    if (!keys.length) {
+      const p = document.createElement('p');
+      p.className = 'todo__hist-empty';
+      p.textContent = '还没有以前的记录，勾掉一件小事就有了';
+      histEl.appendChild(p);
+      return;
+    }
+
+    keys.slice(0, 30).forEach((k) => {
+      const rec = log.days[k];
+      const wrap = document.createElement('div');
+      wrap.className = 'hist__day' + (rec && rec.full ? ' is-full' : '');
+
+      const head = document.createElement('p');
+      head.className = 'hist__day-head';
+      head.textContent = dayLabel(k) + ' · ' + groups[k].length + ' 件'
+        + (rec && rec.full ? ' · 全部清空 ✿' : '');
+
+      const items = document.createElement('div');
+      items.className = 'hist__items';
+      groups[k].forEach((it) => {
+        const tag = document.createElement('span');
+        tag.className = 'hist__item';
+        tag.textContent = it.t;
+        items.appendChild(tag);
+      });
+
+      wrap.append(head, items);
+      histEl.appendChild(wrap);
+    });
+  }
 
   function loadTodos() {
     try {
@@ -271,8 +428,12 @@
     if (rec.d) {
       rec.at = Date.now();
       showDone = true; /* 勾完自动展开折页，让人看见它去哪儿了 */
+      archiveAdd(rec.t);
+    } else {
+      archiveRemove(rec.t);
     }
     saveTodos(todos);
+    saveLog();
     renderTodos();
   }
 
@@ -383,6 +544,11 @@
     if (doneLabel) doneLabel.textContent = '已经做完 ' + dn + ' 件';
     if (doneToggle) doneToggle.setAttribute('aria-expanded', showDone ? 'true' : 'false');
     doneListEl.classList.toggle('is-open', showDone && dn > 0);
+
+    syncToday(total, dn);
+    ensureArchive(done.map((rec) => rec.item));
+    paintStreak();
+    if (histEl && histEl.classList.contains('is-open')) renderHistory();
   }
 
   renderTodos();
@@ -391,6 +557,17 @@
     doneToggle.addEventListener('click', () => {
       showDone = !showDone;
       renderTodos();
+    });
+  }
+
+  if (histToggle && histEl) {
+    histToggle.addEventListener('click', () => {
+      const open = !histEl.classList.contains('is-open');
+      if (open) renderHistory();
+      histEl.classList.add('is-open');
+      if (!open) histEl.classList.remove('is-open');
+      histToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      histToggle.textContent = open ? '收起' : '回看以前';
     });
   }
 

@@ -74,12 +74,13 @@
 
   /* ---------- 4. 播放器引擎（只放 assets 里的 mp3，单曲循环） ---------- */
   /* 换歌只要把 mp3 拖进 assets/，再把下面引号里的文件名改掉。 */
-  const AUDIO_SRC = 'assets/music.m4a';
+  const AUDIO_SRC = 'assets/music.mp3';
 
   const music = {
     audio: null,
     playing: false,
-    raf: null
+    raf: null,
+    retried: false
   };
 
   const playBtn = $('#playBtn');
@@ -112,9 +113,12 @@
   function ensureAudio() {
     if (music.audio) return music.audio;
 
-    const audio = new Audio(AUDIO_SRC);
+    const audio = new Audio();
     audio.loop = true;                 // 单曲循环
     audio.preload = 'auto';
+    audio.playsInline = true;
+    audio.setAttribute('playsinline', '');
+    audio.src = AUDIO_SRC;
     audio.volume = volumeInput ? Number(volumeInput.value) / 100 : 0.62;
 
     audio.addEventListener('loadedmetadata', () => {
@@ -123,8 +127,27 @@
       }
     });
 
+    /* 缓冲状态：卡住时给个提示，恢复后回到正常计时 */
+    const showBuffering = () => {
+      if (music.playing && timeLabel) timeLabel.textContent = '缓冲中…';
+    };
+    audio.addEventListener('waiting', showBuffering);
+    audio.addEventListener('stalled', showBuffering);
+    audio.addEventListener('playing', () => {
+      if (timeLabel && audio.duration) {
+        timeLabel.textContent = formatTime(audio.currentTime) + ' / ' + formatTime(audio.duration);
+      }
+    });
+
+    /* 网络抖一下就整首报废太亏：失败时自动重连一次 */
     audio.addEventListener('error', () => {
-      toast('这首歌没加载出来，看看 assets/ 里的 mp3 名字对不对');
+      if (!music.retried) {
+        music.retried = true;
+        audio.load();
+        if (music.playing) audio.play().catch(() => {});
+        return;
+      }
+      toast('这首歌没加载出来，看看 assets/ 里的文件名对不对');
     });
 
     music.audio = audio;
@@ -205,6 +228,12 @@
     requestAnimationFrame(() => musicPop.classList.add('is-open'));
     document.body.style.overflow = 'hidden';
     if (miniPlay) miniPlay.classList.add('is-open');
+
+    /* 弹窗一打开就先把音频预取起来，等点播放时数据已经在路上 */
+    const audio = ensureAudio();
+    if (audio.readyState === 0) {
+      try { audio.load(); } catch (err) { /* 忽略 */ }
+    }
   }
 
   function closeMusic() {
@@ -298,7 +327,7 @@
       if (window.scrollY > 40) return;
       const t = e.target;
       if (!(t instanceof Element)) return;
-      if (t.closest('.hero__scroll, a, button, input, textarea, select, label, .hero__paper, #miniPlay, .qqbtn, #fxToggle')) return;
+      if (t.closest('.hero__scroll, a, button, input, textarea, select, label, .hero__paper, #miniPlay, .qqbtn')) return;
       const nearBottom = e.clientY > window.innerHeight - 200;
       const nearCenter = Math.abs(e.clientX - window.innerWidth / 2) < 280;
       if (nearBottom && nearCenter) goToday();
@@ -337,12 +366,37 @@
   const noteForm = $('#noteForm');
   const noteName = $('#noteName');
   const noteText = $('#noteText');
+  const noteMood = $('#noteMood');
+
+  /* 心情决定纸条底色，也决定卡片底部那颗小圆点的颜色 */
+  const MOODS = {
+    happy: { label: '开心', color: 0 },
+    calm: { label: '平静', color: 1 },
+    tired: { label: '有点累', color: 3 },
+    chatty: { label: '想说话', color: 4 }
+  };
+  let noteMoodKey = 'happy';
+
+  const ago = (min) => Date.now() - min * 60000;
 
   const SEEDS = [
-    { name: '路过的小鱼', text: '这里好治愈，收藏了 🌿' },
-    { name: '阿柚', text: '猫猫的围巾是亲手织的吗？太可爱了' },
-    { name: '匿名', text: '今天也要好好生活呀 ☁' }
+    { name: '路过的小鱼', text: '这里好治愈，收藏了 🌿', mood: 'calm', at: ago(35) },
+    { name: '阿柚', text: '猫猫的围巾是亲手织的吗？太可爱了', mood: 'chatty', at: ago(190) },
+    { name: '匿名', text: '今天也要好好生活呀 ☁', mood: 'happy', at: ago(1550) }
   ];
+
+  /* 时间说法：刚刚 / 几分钟前 / 几小时前 / 几天前 / 具体日期 */
+  function relTime(ts) {
+    if (!ts) return '前些日子';
+    const diff = Date.now() - ts;
+    if (diff < 0) return '刚刚';
+    if (diff < 60000) return '刚刚';
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+    if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前';
+    if (diff < 7 * 86400000) return Math.floor(diff / 86400000) + ' 天前';
+    const d = new Date(ts);
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
 
   function loadNotes() {
     try {
@@ -370,9 +424,12 @@
     if (boardHint) boardHint.hidden = wallNotes.length > 0;
 
     wallNotes.forEach((item, i) => {
+      const mood = item.mood && MOODS[item.mood] ? item.mood : '';
+      const colorIdx = mood ? MOODS[mood].color : (item.color !== undefined ? item.color : i);
+
       const card = document.createElement('div');
       card.className = 'sticky';
-      card.style.background = COLORS[(item.color !== undefined ? item.color : i) % COLORS.length];
+      card.style.background = COLORS[colorIdx % COLORS.length];
       card.style.setProperty('--r', rand(-2.6, 2.6).toFixed(2) + 'deg');
       card.style.marginTop = rand(0, 14).toFixed(0) + 'px';
       card.style.animationDelay = Math.min(i * 0.05, 0.4) + 's';
@@ -384,6 +441,21 @@
       const txt = document.createElement('p');
       txt.className = 'sticky__txt';
       txt.textContent = item.text;
+
+      const meta = document.createElement('p');
+      meta.className = 'sticky__meta';
+      if (mood) {
+        const dot = document.createElement('i');
+        dot.className = 'sticky__mood sticky__mood--' + mood;
+        const tag = document.createElement('span');
+        tag.className = 'sticky__moodTxt';
+        tag.textContent = MOODS[mood].label;
+        meta.append(dot, tag);
+      }
+      const time = document.createElement('span');
+      time.className = 'sticky__time';
+      time.textContent = (mood ? '· ' : '') + relTime(item.at);
+      meta.append(time);
 
       const del = document.createElement('button');
       del.className = 'sticky__del';
@@ -397,12 +469,25 @@
         toast('纸条被撕掉了');
       });
 
-      card.append(name, txt, del);
+      card.append(name, txt, meta, del);
       board.appendChild(card);
     });
   }
 
   renderNotes();
+
+  if (noteMood) {
+    noteMood.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mood__btn');
+      if (!btn) return;
+      noteMoodKey = btn.getAttribute('data-mood') || 'happy';
+      Array.prototype.forEach.call(noteMood.querySelectorAll('.mood__btn'), (b) => {
+        const on = b === btn;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    });
+  }
 
   if (noteForm) {
     noteForm.addEventListener('submit', (e) => {
@@ -418,7 +503,9 @@
       wallNotes.unshift({
         name: (noteName.value || '').trim() || '匿名',
         text: text,
-        color: Math.floor(Math.random() * COLORS.length)
+        mood: noteMoodKey,
+        color: MOODS[noteMoodKey].color,
+        at: Date.now()
       });
       saveNotes(wallNotes);
       renderNotes();
@@ -507,10 +594,10 @@
     return tile;
   }
 
-  $$('a[href]').forEach((a) => {
+  function mountSiteIcon(a) {
     const raw = a.getAttribute('href') || '';
     if (!/^https?:\/\//i.test(raw)) return;
-    if (a.querySelector('img.favicon')) return;
+    if (a.querySelector('img.favicon, .site__letter')) return;
 
     const host = domainOf(a.href);
     if (!host) return;
@@ -544,7 +631,169 @@
     });
 
     img.src = ICON_SOURCES[0](host);
-  });
+  }
+
+  $$('a[href]').forEach(mountSiteIcon);
+
+  /* ---------- 9.5 去逛逛：自己加一个入口 ---------- */
+  const sitesBox = $('.sites');
+  const siteAddBtn = $('#siteAdd');
+  const siteAddPop = $('#siteAddPop');
+  const siteAddForm = $('#siteAddForm');
+  const siteAddErr = $('#siteAddErr');
+  const siteNameInput = $('#siteName');
+  const siteUrlInput = $('#siteUrl');
+  const siteDescInput = $('#siteDesc');
+
+  const SITES_KEY = 'hr-sites';
+  const SITE_MAX = 12;
+
+  let customSites = [];
+  try {
+    const rawSites = localStorage.getItem(SITES_KEY);
+    const parsed = rawSites ? JSON.parse(rawSites) : [];
+    if (Array.isArray(parsed)) {
+      customSites = parsed.filter((s) => s && s.name && s.url).slice(0, SITE_MAX);
+    }
+  } catch (e) {
+    customSites = [];
+  }
+
+  function saveSites() {
+    try {
+      localStorage.setItem(SITES_KEY, JSON.stringify(customSites));
+    } catch (e) { /* 隐私模式忽略 */ }
+  }
+
+  /* 用户随手填的网址补齐协议头，顺便挡掉明显不是网址的东西 */
+  function normalizeUrl(value) {
+    let v = String(value || '').trim();
+    if (!v) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+    try {
+      const u = new URL(v);
+      if (!u.hostname || u.hostname.indexOf('.') < 0) return '';
+      return u.href;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function buildSiteNode(item, index) {
+    const a = document.createElement('a');
+    a.className = 'site site--custom';
+    a.href = item.url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+
+    const ico = document.createElement('span');
+    ico.className = 'site__ico';
+
+    const name = document.createElement('span');
+    name.className = 'site__name';
+    name.textContent = item.name;
+
+    const desc = document.createElement('span');
+    desc.className = 'site__desc';
+    desc.textContent = item.desc || '点一下就到';
+
+    const del = document.createElement('button');
+    del.className = 'site__del';
+    del.type = 'button';
+    del.setAttribute('aria-label', '删掉这个入口');
+    del.textContent = '×';
+    del.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    del.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const gone = customSites[index];
+      customSites.splice(index, 1);
+      saveSites();
+      renderSites();
+      toast('「' + (gone ? gone.name : '') + '」已经拿掉了');
+    });
+
+    a.append(ico, name, desc, del);
+    return a;
+  }
+
+  function renderSites() {
+    if (!sitesBox || !siteAddBtn) return;
+    $$('.site--custom', sitesBox).forEach((el) => el.remove());
+    customSites.forEach((item, i) => {
+      const node = buildSiteNode(item, i);
+      sitesBox.insertBefore(node, siteAddBtn);
+      mountSiteIcon(node);
+    });
+  }
+
+  function otherModalOpen() {
+    const pop = $('#musicPop');
+    const qq = $('#qqm');
+    return !!((pop && !pop.hidden) || (qq && !qq.hidden));
+  }
+
+  function openSiteAdd() {
+    if (!siteAddPop) return;
+    if (customSites.length >= SITE_MAX) {
+      toast('已经加满 ' + SITE_MAX + ' 个啦，先删一个吧');
+      return;
+    }
+    if (siteAddErr) siteAddErr.hidden = true;
+    siteAddPop.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => { if (siteNameInput) siteNameInput.focus(); }, 60);
+  }
+
+  function closeSiteAdd() {
+    if (!siteAddPop) return;
+    siteAddPop.hidden = true;
+    if (!otherModalOpen()) document.body.style.overflow = '';
+    if (siteAddForm) siteAddForm.reset();
+    if (siteAddErr) siteAddErr.hidden = true;
+  }
+
+  if (siteAddBtn) siteAddBtn.addEventListener('click', openSiteAdd);
+
+  if (siteAddPop) {
+    $$('[data-site-close]', siteAddPop).forEach((el) => el.addEventListener('click', closeSiteAdd));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !siteAddPop.hidden) closeSiteAdd();
+    });
+  }
+
+  if (siteAddForm) {
+    siteAddForm.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+
+      const name = (siteNameInput.value || '').trim();
+      const url = normalizeUrl(siteUrlInput.value);
+      const desc = (siteDescInput.value || '').trim();
+
+      const fail = (msg) => {
+        if (siteAddErr) {
+          siteAddErr.textContent = msg;
+          siteAddErr.hidden = false;
+        }
+      };
+
+      if (!name) return fail('给它起个名字吧');
+      if (!url) return fail('网址不太对，写 zhihu.com 或 https://… 都行');
+
+      const host = domainOf(url);
+      if (host && customSites.some((s) => domainOf(s.url) === host)) {
+        return fail('这个网站已经加过了');
+      }
+
+      customSites.push({ name: name.slice(0, 10), url: url, desc: desc.slice(0, 14) });
+      saveSites();
+      renderSites();
+      closeSiteAdd();
+      toast('加好啦，点一下就出门 ✿');
+    });
+  }
+
+  renderSites();
 
   /* ---------- 10. 加好友（QQ） ---------- */
   const QQ = '1600015947';
@@ -620,13 +869,19 @@
   const modeAi = $('#modeAi');
   const gomoUndo = $('#gomokuUndo');
   const gomoReset = $('#gomokuReset');
+  const gomoQuit = $('#gomokuQuit');
   const gomoAgain = $('#gomokuAgain');
   const gomoSide = $('#gomoSide');
+  const gomoGate = $('#gomokuGate');
+  const gomoStart = $('#gomokuStart');
+  const gomoSoundBtn = $('#gomokuSound');
+  const gomoSoundTxt = $('#gomokuSoundTxt');
 
   const GOMO_N = 15;
   const BLACK = 1;
   const WHITE = 2;
   const TURN_TXT = { 1: '黑棋落子', 2: '白棋落子' };
+  const UNDO_MAX = 3;
 
   let gctx = null;
   let gsize = 0;
@@ -644,6 +899,73 @@
   let winCells = [];
   let hoverCell = null;
   let aiBusy = false;
+  let gated = true;
+  let undoLeft = UNDO_MAX;
+  let winAnim = null;
+
+  /* 落子音：用 Web Audio 现场合成，不额外引入音频文件 */
+  let soundOn = true;
+  try {
+    soundOn = localStorage.getItem('hr-gomo-sound') !== 'off';
+  } catch (e) { /* 隐私模式按默认开 */ }
+  let gactx = null;
+
+  function audioCtx() {
+    if (!soundOn) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!gactx) {
+      try { gactx = new AC(); } catch (e) { return null; }
+    }
+    if (gactx.state === 'suspended') gactx.resume();
+    return gactx;
+  }
+
+  function tone(freq, dur, gain, type, delay) {
+    const ac = audioCtx();
+    if (!ac) return;
+    const start = ac.currentTime + (delay || 0);
+    const osc = ac.createOscillator();
+    const amp = ac.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, start);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.72, start + dur);
+    amp.gain.setValueAtTime(0.0001, start);
+    amp.gain.exponentialRampToValueAtTime(gain, start + 0.012);
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(amp);
+    amp.connect(ac.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.03);
+  }
+
+  function playTap(who, soft) {
+    const k = soft ? 0.55 : 1;
+    if (who === BLACK) {
+      tone(392, 0.09, 0.085 * k, 'triangle');
+      tone(196, 0.13, 0.05 * k, 'sine');
+    } else {
+      tone(523, 0.09, 0.08 * k, 'triangle');
+      tone(262, 0.13, 0.045 * k, 'sine');
+    }
+  }
+
+  function playWin() {
+    tone(659, 0.16, 0.09, 'triangle', 0);
+    tone(880, 0.16, 0.09, 'triangle', 0.13);
+    tone(1046, 0.28, 0.1, 'triangle', 0.26);
+  }
+
+  function paintSound() {
+    if (gomoSoundBtn) {
+      gomoSoundBtn.classList.toggle('is-on', soundOn);
+      gomoSoundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+      gomoSoundBtn.setAttribute('aria-label', soundOn ? '关闭落子音' : '打开落子音');
+    }
+    if (gomoSoundTxt) gomoSoundTxt.textContent = soundOn ? '落子音开着' : '落子音关了';
+  }
+  paintSound();
+
 
   const emptyBoard = () => {
     grid = [];
@@ -688,7 +1010,7 @@
       });
     });
 
-    if (hoverCell && !over) {
+    if (hoverCell && !over && !gated) {
       const [r, c] = hoverCell;
       if (!grid[r][c]) {
         const p = pos(r, c);
@@ -700,6 +1022,8 @@
         gctx.globalAlpha = 1;
       }
     }
+
+    if (winCells.length) drawWinRibbon();
 
     for (let r = 0; r < GOMO_N; r += 1) {
       for (let c = 0; c < GOMO_N; c += 1) {
@@ -717,16 +1041,70 @@
       gctx.stroke();
     }
 
-    if (winCells.length) {
-      winCells.forEach(([r, c]) => {
-        const p = pos(r, c);
-        gctx.strokeStyle = 'rgba(239, 154, 168, .95)';
-        gctx.lineWidth = 3;
-        gctx.beginPath();
-        gctx.arc(p.x, p.y, gcell * 0.46, 0, Math.PI * 2);
-        gctx.stroke();
-      });
+    if (winCells.length) drawWinRings();
+  }
+
+  /* 连珠：先铺一条淡淡的粉色缎带（在棋子下面），再把每颗子圈出来 */
+  function winSpan() {
+    const first = winCells[0];
+    const last = winCells[winCells.length - 1];
+    const a = pos(first[0], first[1]);
+    const b = pos(last[0], last[1]);
+    const t = winAnim ? winAnim.t : 1;
+    return { a, b, t, ex: a.x + (b.x - a.x) * t, ey: a.y + (b.y - a.y) * t };
+  }
+
+  function drawWinRibbon() {
+    const { a, ex, ey } = winSpan();
+    gctx.save();
+    gctx.lineCap = 'round';
+    gctx.shadowColor = 'rgba(239, 154, 168, .6)';
+    gctx.shadowBlur = gcell * 0.9;
+    gctx.strokeStyle = 'rgba(247, 184, 195, .8)';
+    gctx.lineWidth = gcell * 1.22;
+    gctx.beginPath();
+    gctx.moveTo(a.x, a.y);
+    gctx.lineTo(ex, ey);
+    gctx.stroke();
+    gctx.restore();
+  }
+
+  function drawWinRings() {
+    const { t } = winSpan();
+    gctx.save();
+    winCells.forEach(([r, c], i) => {
+      const k = Math.max(0, Math.min(1, t * winCells.length - i));
+      if (k <= 0) return;
+      const p = pos(r, c);
+      gctx.globalAlpha = k;
+      gctx.strokeStyle = 'rgba(255, 255, 255, .95)';
+      gctx.lineWidth = 2;
+      gctx.beginPath();
+      gctx.arc(p.x, p.y, gcell * 0.47, 0, Math.PI * 2);
+      gctx.stroke();
+      gctx.globalAlpha = 1;
+    });
+    gctx.restore();
+  }
+
+  function startWinAnim() {
+    if (!winCells.length) return;
+    if (winAnim && winAnim.raf) cancelAnimationFrame(winAnim.raf);
+    if (reduceMotion) {
+      winAnim = { t: 1, raf: 0 };
+      drawBoard();
+      return;
     }
+    winAnim = { t: 0, raf: 0 };
+    const started = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - started) / 480);
+      winAnim.t = p;
+      drawBoard();
+      if (p < 1) winAnim.raf = requestAnimationFrame(step);
+      else winAnim.raf = 0;
+    };
+    winAnim.raf = requestAnimationFrame(step);
   }
 
   function drawStone(r, c, who) {
@@ -864,16 +1242,20 @@
   }
 
   function place(r, c, who) {
-    if (over || r < 0 || r >= GOMO_N || c < 0 || c >= GOMO_N || grid[r][c] !== 0) return false;
+    if (gated || over || r < 0 || r >= GOMO_N || c < 0 || c >= GOMO_N || grid[r][c] !== 0) return false;
     grid[r][c] = who;
     history.push([r, c]);
+    playTap(who, mode === 'ai' && who === aiColor);
     const line = findWin(r, c, who);
     if (line) {
       over = true;
-      winCells = line;
+      winCells = line.slice().sort((a, b) => (a[0] * GOMO_N + a[1]) - (b[0] * GOMO_N + b[1]));
       score[who] += 1;
       syncScore();
+      syncUndo();
       drawBoard();
+      startWinAnim();
+      playWin();
       syncTurn();
       syncSteps();
       showWin(who);
@@ -884,6 +1266,7 @@
       drawBoard();
       syncTurn();
       syncSteps();
+      syncUndo();
       showWin(0);
       return true;
     }
@@ -1036,15 +1419,73 @@
     winCells = [];
     hoverCell = null;
     aiBusy = false;
+    undoLeft = UNDO_MAX;
+    if (winAnim && winAnim.raf) cancelAnimationFrame(winAnim.raf);
+    winAnim = null;
     hideWin();
     drawBoard();
     syncTurn();
     syncSteps();
+    syncUndo();
     if (mode === 'ai' && aiColor === BLACK) aiMove();
   }
 
+  function syncUndo() {
+    if (!gomoUndo) return;
+    gomoUndo.textContent = '悔棋 ' + undoLeft + '/' + UNDO_MAX;
+    gomoUndo.disabled = undoLeft <= 0;
+    gomoUndo.title = undoLeft > 0
+      ? '这一局还能悔 ' + undoLeft + ' 次'
+      : '这一局的悔棋次数用完了';
+  }
+
+  /* 开局遮罩：不点「开始这一局」就落不了子，滚过去也不会误下 */
+  function syncQuit() {
+    if (!gomoQuit) return;
+    gomoQuit.disabled = gated;
+    gomoQuit.title = gated ? '现在本来就没在局里' : '结束这一局，回到遮罩，路过也不会误下';
+  }
+
+  function showGate() {
+    gated = true;
+    hoverCell = null;
+    if (gomoGate) gomoGate.classList.remove('is-off');
+    syncQuit();
+    drawBoard();
+  }
+
+  function startGame(silent) {
+    gated = false;
+    if (gomoGate) gomoGate.classList.add('is-off');
+    resetGame();
+    syncQuit();
+    if (!silent) {
+      playTap(BLACK, false);
+      toast(mode === 'ai' && playerColor === WHITE ? '开局，电脑执黑先走' : '开局，黑棋先走');
+    }
+  }
+
+  /* 退出对局：回到「开始这一局」的遮罩状态，棋盘清空 */
+  function quitGame() {
+    if (gated) {
+      toast('现在本来就没在局里');
+      return;
+    }
+    resetGame();
+    showGate();
+    toast('这一局收了，想下再点开始');
+  }
+
   function undoMove() {
+    if (gated) {
+      toast('先点「开始这一局」吧');
+      return;
+    }
     if (over || aiBusy || !history.length) return;
+    if (undoLeft <= 0) {
+      toast('这一局的 ' + UNDO_MAX + ' 次悔棋都用完啦');
+      return;
+    }
     let steps = mode === 'ai' ? (history.length >= 2 ? 2 : 0) : 1;
     if (!steps) {
       toast('这局才刚开始，先落一子吧');
@@ -1056,11 +1497,14 @@
       grid[step[0]][step[1]] = 0;
       steps -= 1;
     }
+    undoLeft -= 1;
     winCells = [];
+    winAnim = null;
     turn = history.length % 2 === 0 ? BLACK : WHITE;
     drawBoard();
     syncTurn();
     syncSteps();
+    syncUndo();
     if (mode === 'ai' && turn === aiColor) aiMove();
   }
 
@@ -1084,9 +1528,11 @@
     syncSteps();
     syncScore();
     syncMode();
+    syncUndo();
+    showGate();
 
     gomoCanvas.addEventListener('click', (ev) => {
-      if (over || aiBusy) return;
+      if (gated || over || aiBusy) return;
       if (mode === 'ai' && turn !== playerColor) return;
       const cell = cellFromEvent(ev);
       if (!cell) return;
@@ -1094,7 +1540,7 @@
     });
 
     gomoCanvas.addEventListener('mousemove', (ev) => {
-      if (over) return;
+      if (gated || over) return;
       const cell = cellFromEvent(ev);
       const same = cell && hoverCell && cell[0] === hoverCell[0] && cell[1] === hoverCell[1];
       if (same) return;
@@ -1115,7 +1561,18 @@
 
     if (gomoUndo) gomoUndo.addEventListener('click', undoMove);
     if (gomoReset) gomoReset.addEventListener('click', resetGame);
+    if (gomoQuit) gomoQuit.addEventListener('click', quitGame);
     if (gomoAgain) gomoAgain.addEventListener('click', resetGame);
+    if (gomoStart) gomoStart.addEventListener('click', () => startGame(false));
+    if (gomoSoundBtn) {
+      gomoSoundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        try { localStorage.setItem('hr-gomo-sound', soundOn ? 'on' : 'off'); } catch (e) { /* 忽略 */ }
+        paintSound();
+        if (soundOn) playTap(turn, false);
+        toast(soundOn ? '落子音打开了' : '落子音关掉了');
+      });
+    }
 
     const switchMode = (next) => {
       if (mode === next) return;
@@ -1144,6 +1601,10 @@
     place: (r, c) => place(r, c, turn),
     reset: resetGame,
     undo: undoMove,
+    start: () => startGame(true),
+    quit: quitGame,
+    isGated: () => gated,
+    undoLeft: () => undoLeft,
     setMode: (m) => {
       mode = m;
       syncMode();
@@ -1161,6 +1622,8 @@
       mode,
       turn,
       over,
+      gated,
+      undoLeft,
       steps: history.length,
       score: { black: score[1], white: score[2] },
       grid: grid.map((row) => row.join('')),

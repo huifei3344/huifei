@@ -6,14 +6,11 @@
   'use strict';
 
   const canvas = document.getElementById('fx');
-  const toggle = document.getElementById('fxToggle');
-  const iconEl = document.getElementById('fxIcon');
   if (!canvas || !canvas.getContext) return;
 
   const ctx = canvas.getContext('2d');
   const STORE_KEY = 'hr-fx-mode';
   const MODES = ['petal', 'snow', 'off'];
-  const LABELS = { petal: '🌸', snow: '❄', off: '✦' };
   const PETAL_COLORS = ['#f8b8c6', '#f9cbb8', '#d9c9ef', '#bfe0d3', '#f8dfae'];
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -186,11 +183,6 @@
   }
 
   function apply() {
-    if (iconEl) iconEl.textContent = LABELS[mode];
-    if (toggle) {
-      toggle.classList.toggle('is-off', mode === 'off');
-      toggle.setAttribute('aria-label', mode === 'off' ? '特效已关闭，点击开启花瓣' : '切换飘落特效');
-    }
     canvas.style.display = mode === 'off' ? 'none' : 'block';
 
     if (mode === 'off') {
@@ -228,13 +220,6 @@
     switchMode() { setMode(mode === 'snow' ? 'petal' : 'snow'); }
   };
   document.dispatchEvent(new CustomEvent('hrfxchange'));
-
-  if (toggle) {
-    toggle.addEventListener('click', () => {
-      const i = MODES.indexOf(mode);
-      setMode(MODES[(i + 1) % MODES.length]);
-    });
-  }
 
   let resizeTimer = null;
   window.addEventListener('resize', () => {

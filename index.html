@@ -191,6 +191,16 @@
               <ul class="todo__list todo__list--done" id="todoDoneList"></ul>
             </div>
 
+            <div class="todo__hist-bar">
+              <p class="todo__streak" id="todoStreak">
+                <span class="todo__streak-txt">连续</span>
+                <span class="todo__streak-num" id="todoStreakNum">0</span>
+                <span class="todo__streak-txt">天清空</span>
+              </p>
+              <button class="todo__hist-toggle" id="todoHistToggle" type="button" aria-expanded="false">回看以前</button>
+            </div>
+            <div class="todo__hist" id="todoHist"></div>
+
             <form class="todo__add" id="todoForm">
               <input id="todoInput" type="text" maxlength="18" placeholder="再添一件，按回车" aria-label="添加一件小事" />
               <button type="submit" aria-label="添加">＋</button>
@@ -270,6 +280,10 @@
         <div class="gomoku glass" data-reveal>
           <div class="gomoku__stage">
             <canvas id="gomokuBoard" width="520" height="520" role="img" aria-label="五子棋棋盘，点交叉点落子"></canvas>
+            <div class="gomoku__gate" id="gomokuGate">
+              <p class="gomoku__gateTxt">先点「开始」，手滑也不会落错子</p>
+              <button class="btn btn--pink" id="gomokuStart" type="button">开始这一局</button>
+            </div>
             <div class="gomoku__win" id="gomokuWin" hidden>
               <p class="gomoku__winTxt" id="gomokuWinTxt">黑棋赢了</p>
               <button class="btn btn--pink" id="gomokuAgain" type="button">再来一局</button>
@@ -299,9 +313,15 @@
             </div>
 
             <div class="gomoku__acts">
-              <button class="toy__btn" id="gomokuUndo" type="button">悔棋</button>
+              <button class="toy__btn" id="gomokuUndo" type="button">悔棋 3/3</button>
               <button class="toy__btn" id="gomokuReset" type="button">重开一局</button>
+              <button class="toy__btn toy__btn--quit" id="gomokuQuit" type="button" disabled>退出</button>
             </div>
+
+            <button class="gomoku__sound is-on" id="gomokuSound" type="button" aria-pressed="true">
+              <span class="gomoku__sound-ico" aria-hidden="true">♪</span>
+              <span class="gomoku__sound-txt" id="gomokuSoundTxt">落子音开着</span>
+            </button>
 
             <p class="gomoku__tip">点棋盘落子。人机模式下可以选执黑或执白：执黑你先走，执白电脑先走。难度越高，它越会堵你的活三、越会自己做四。</p>
           </aside>
@@ -349,10 +369,10 @@
             <span class="site__desc">查点东西</span>
           </a>
 
-          <a class="site" href="https://music.163.com/" target="_blank" rel="noopener">
+          <a class="site" href="https://www.4399.com/" target="_blank" rel="noopener">
             <span class="site__ico"></span>
-            <span class="site__name">网易云音乐</span>
-            <span class="site__desc">看看评论</span>
+            <span class="site__name">4399小游戏</span>
+            <span class="site__desc">玩会游戏</span>
           </a>
 
           <a class="site" href="https://weibo.com/" target="_blank" rel="noopener">
@@ -361,10 +381,10 @@
             <span class="site__desc">路过一下</span>
           </a>
 
-          <a class="site" href="https://www.xiaohongshu.com/" target="_blank" rel="noopener">
+          <a class="site" href="https://haowallpaper.com/" target="_blank" rel="noopener">
             <span class="site__ico"></span>
-            <span class="site__name">小红书</span>
-            <span class="site__desc">看看穿搭</span>
+            <span class="site__name">壁纸</span>
+            <span class="site__desc">看看美图</span>
           </a>
 
           <a class="site" href="https://www.doubao.com/" target="_blank" rel="noopener">
@@ -373,10 +393,10 @@
             <span class="site__desc">找找答案</span>
           </a>
 
-          <a class="site" href="https://www.taobao.com/" target="_blank" rel="noopener">
+          <a class="site" href="https://chat.deepseek.com/" target="_blank" rel="noopener">
             <span class="site__ico"></span>
-            <span class="site__name">淘宝</span>
-            <span class="site__desc">买点东西</span>
+            <span class="site__name">DeepSeek</span>
+            <span class="site__desc">深度思考</span>
           </a>
 
           <a class="site" href="https://www.jd.com/" target="_blank" rel="noopener">
@@ -390,9 +410,45 @@
             <span class="site__name">GitHub</span>
             <span class="site__desc">放代码的地方</span>
           </a>
+
+          <button class="site site--add" id="siteAdd" type="button" aria-label="添加一个常去的网站">
+            <span class="site__ico site__ico--plus" aria-hidden="true">＋</span>
+            <span class="site__name">加一个</span>
+            <span class="site__desc">自己填网址</span>
+          </button>
         </div>
       </div>
     </section>
+
+    <!-- 添加网站弹窗 -->
+    <div class="siteadd" id="siteAddPop" hidden>
+      <div class="siteadd__mask" data-site-close></div>
+      <form class="siteadd__box glass" id="siteAddForm" role="dialog" aria-modal="true" aria-labelledby="siteAddTitle">
+        <p class="siteadd__title" id="siteAddTitle">加一个常去的地方</p>
+
+        <label class="siteadd__row">
+          <span>名字</span>
+          <input id="siteName" type="text" maxlength="10" placeholder="例如 优酷" autocomplete="off" required />
+        </label>
+
+        <label class="siteadd__row">
+          <span>网址</span>
+          <input id="siteUrl" type="text" maxlength="300" placeholder="youku.com 或 https://…" autocomplete="off" required />
+        </label>
+
+        <label class="siteadd__row">
+          <span>一句</span>
+          <input id="siteDesc" type="text" maxlength="14" placeholder="可选，随便写一句" autocomplete="off" />
+        </label>
+
+        <p class="siteadd__err" id="siteAddErr" hidden></p>
+
+        <div class="siteadd__btns">
+          <button class="siteadd__btn siteadd__btn--ghost" type="button" data-site-close>算了</button>
+          <button class="siteadd__btn" type="submit">放上去</button>
+        </div>
+      </form>
+    </div>
 
     <!-- ===== 书影音 ===== -->
     <section class="section" id="pick">
@@ -435,6 +491,15 @@
                 <span>你的名字</span>
                 <input id="noteName" type="text" maxlength="12" placeholder="可以不填，那就叫「匿名」" />
               </label>
+              <div class="field field--mood">
+                <span class="mood__lead">今天的心情</span>
+                <div class="mood" id="noteMood" role="radiogroup" aria-label="选一种心情">
+                  <button class="mood__btn is-on" type="button" data-mood="happy" role="radio" aria-checked="true"><i class="mood__dot"></i>开心</button>
+                  <button class="mood__btn" type="button" data-mood="calm" role="radio" aria-checked="false"><i class="mood__dot"></i>平静</button>
+                  <button class="mood__btn" type="button" data-mood="tired" role="radio" aria-checked="false"><i class="mood__dot"></i>有点累</button>
+                  <button class="mood__btn" type="button" data-mood="chatty" role="radio" aria-checked="false"><i class="mood__dot"></i>想说话</button>
+                </div>
+              </div>
               <div class="field field--note">
                 <label for="noteText">想说的话</label>
                 <span class="compose">
@@ -473,9 +538,6 @@
 
   <!-- 飘落特效（花瓣 / 雪） -->
   <canvas class="fx" id="fx" aria-hidden="true"></canvas>
-  <button class="fxtog" id="fxToggle" type="button" aria-label="切换飘落特效" title="切换特效：花瓣 / 落雪 / 关闭">
-    <span id="fxIcon">🌸</span>
-  </button>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -492,7 +554,7 @@
       </div>
 
       <p class="qqm__title" id="qqmTitle">加惠儿的好友</p>
-      <span class="qqm__dot" aria-hidden="true"></span>
+      <span class="qqm__dot" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
 
       <div class="qqm__acts">
         <a class="btn btn--pink qqm__btn" id="qqOpen" href="tencent://AddContact/?fromId=45&amp;fromSubId=1&amp;subcmd=all&amp;uin=1600015947">去 QQ 加我</a>
